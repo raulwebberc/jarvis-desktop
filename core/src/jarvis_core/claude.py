@@ -113,7 +113,10 @@ async def run_claude(task: str, folder: str | None = None, allow_edits: bool = F
         tools = f"{tools},{extra_tools}"
     args = [exe, "-p", task, "--output-format", "json", "--allowedTools", tools]
     if web_only:
-        args += ["--disallowedTools", CLAUDE_NON_WEB_TOOLS]
+        # Allowlist, not just a denylist: only the built-in web tools exist for this run, no MCP
+        # servers or plugins are loaded, and your own Claude settings can't widen permissions.
+        args += ["--tools", CLAUDE_WEB_TOOLS, "--strict-mcp-config", "--setting-sources", "",
+                 "--disallowedTools", f"{CLAUDE_NON_WEB_TOOLS},mcp__*"]
     if system:
         args += ["--append-system-prompt", system]
     if resume:

@@ -170,8 +170,49 @@ def _safe_to_open(path: Path) -> bool:
     if real != home and home not in real.parents:
         return False
     if real.is_dir():
-        return real.suffix.lower() not in BUNDLE_EXTS
-    return real.suffix.lower() in SAFE_EXTS
+        if real.suffix.lower() in BUNDLE_EXTS:
+            return False
+    else:
+        if real.suffix.lower() not in SAFE_EXTS or _is_alias(real):
+            return False
+    if MAC:
+        # macOS decides how to open a file by its type, not only its name: a Finder alias called
+        # "notes.pdf" or a package folder can still launch an app. Ask macOS what it really is.
+        kinds = _mac_types(real)
+        if kinds is None or kinds & RISKY_MAC_TYPES:
+            return False
+        if real.is_dir() and "public.folder" not in kinds:
+            return False
+    return True
+
+
+RISKY_MAC_TYPES = {
+    "com.apple.alias-file", "com.apple.alias-record", "com.apple.symlink", "com.apple.package",
+    "com.apple.bundle", "com.apple.application", "com.apple.application-bundle", "public.executable",
+    "public.unix-executable", "public.script", "public.shell-script", "com.apple.applescript.script",
+    "com.apple.terminal.shell-script", "com.apple.automator-workflow", "com.apple.installer-package-archive",
+}
+
+
+def _is_alias(path: Path) -> bool:
+    """A Finder alias (bookmark file) opens whatever it points to, whatever its name says."""
+    try:
+        with path.open("rb") as f:
+            head = f.read(16)
+    except OSError:
+        return True
+    return head[:4] == b"book" and head[8:12] == b"mark"
+
+
+def _mac_types(path: Path) -> set[str] | None:
+    """The file's type and parent types according to macOS (Spotlight). None if unknown."""
+    try:
+        out = subprocess.run(["mdls", "-raw", "-name", "kMDItemContentTypeTree", str(path)],
+                             capture_output=True, text=True, timeout=5).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    kinds = set(re.findall(r'"([^"]+)"', out))
+    return kinds or None
 
 
 async def open_path(query: str, source: str = "jarvis") -> str:
