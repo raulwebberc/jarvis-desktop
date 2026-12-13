@@ -1,0 +1,24 @@
+# Big or machine-specific things that setup recreates
+
+
+node_modules/
+.venv/
+dist/
+app/src-tauri/target/
+app/src-tauri/gen/
+__pycache__/
+*.pyc
+.DS_Store
+
+# Personal data and secrets: never committed
+data/
+.env
+.env.*
+*.local.json
+!.env.example
+
+# Your own Jarvis preferences (copy PREFERENCES.example.md)
+PREFERENCES.md
+
+# Reports from Claude tasks and routines (personal)
+documents/

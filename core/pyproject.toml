@@ -1,0 +1,44 @@
+[project]
+name = "jarvis-core"
+version = "0.1.0"
+description = "Jarvis Core: local gateway between the Jarvis desktop app and the AI"
+requires-python = ">=3.13"
+# Base: what the home PC worker needs (light, fits an 8 GB machine).
+dependencies = [
+    "defusedxml>=0.7.1",
+    "fastapi>=0.162.5",
+    "httpx>=0.28.1",
+    "psutil>=7.2.2",
+    "redis>=5",
+    "uvicorn[standard]>=0.54.0",
+]
+
+[project.optional-dependencies]
+# Everything the main Jarvis (Mac) uses on top: voice, speech and the Agno agents.
+full = [
+    "agno>=3.2.0",
+    "anthropic>=2.8.0",
+    "ddgs>=9.16.1",
+    "en-core-web-sm",
+    "faster-whisper>=1.2.1",
+    "kokoro>=0.9.4",
+    "numpy>=2.5.4",
+    "ollama>=0.6.3",
+    "openai>=3.49.0",
+    "openwakeword==0.4.0",
+    "sounddevice>=0.5.6",
+    "soundfile>=0.14.0",
+    "trafilatura>=2.3.1",
+]
+
+[project.scripts]
+jarvis-core = "jarvis_core.server:main"
+jarvis-worker = "jarvis_core.worker:main"
+jarvis-tool = "jarvis_core.pctool:main"
+
+[build-system]
+requires = ["uv_build>=0.9.28,<0.10.0"]
+build-backend = "uv_build"
+
+[tool.uv.sources]
+en-core-web-sm = { url = "https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl" }
