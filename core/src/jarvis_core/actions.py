@@ -175,6 +175,11 @@ def _safe_to_open(path: Path) -> bool:
     else:
         if real.suffix.lower() not in SAFE_EXTS or _is_alias(real):
             return False
+        try:
+            if real.stat().st_mode & 0o111:  # marked executable
+                return False
+        except OSError:
+            return False
     if MAC:
         # macOS decides how to open a file by its type, not only its name: a Finder alias called
         # "notes.pdf" or a package folder can still launch an app. Ask macOS what it really is.
@@ -183,7 +188,21 @@ def _safe_to_open(path: Path) -> bool:
             return False
         if real.is_dir() and "public.folder" not in kinds:
             return False
+        # A per-file "Open With" choice (or an old-style resource fork) can send even a real PDF
+        # to another app, such as Terminal, which would run it.
+        if not real.is_dir() and _mac_xattrs(real) & {"com.apple.LaunchServices.OpenWith", "com.apple.ResourceFork", "com.apple.FinderInfo"}:
+            return False
     return True
+
+
+def _mac_xattrs(path: Path) -> set[str]:
+    try:
+        out = subprocess.run(["xattr", str(path)], capture_output=True, text=True, timeout=5)
+    except (OSError, subprocess.TimeoutExpired):
+        return {"com.apple.LaunchServices.OpenWith"}  # unknown: treat as overridden
+    if out.returncode != 0:
+        return {"com.apple.LaunchServices.OpenWith"}
+    return {line.strip() for line in out.stdout.splitlines() if line.strip()}
 
 
 RISKY_MAC_TYPES = {
