@@ -142,8 +142,41 @@ def _search_files(query: str, limit: int = 8) -> list[Path]:
     return sorted(found, key=score)[:limit]
 
 
-async def open_path(query: str) -> str:
-    """Open a file or folder by path, a known folder name, or a search by name."""
+# Documents and media that open in a viewer or editor. Anything else (apps, scripts, installers,
+# shortcuts, unknown types) could run code, so it needs your approval first.
+SAFE_EXTS = {
+    ".pdf", ".txt", ".md", ".rtf", ".csv", ".json", ".xml", ".log",
+    ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".odt", ".ods", ".odp",
+    ".pages", ".numbers", ".key",
+    ".png", ".jpg", ".jpeg", ".gif", ".heic", ".webp", ".bmp", ".tif", ".tiff", ".svg",
+    ".mp3", ".m4a", ".wav", ".flac", ".aac", ".ogg",
+    ".mp4", ".mov", ".m4v", ".mkv", ".avi", ".webm",
+    ".zip", ".epub",
+}
+# Folders that are really launchable bundles on macOS.
+BUNDLE_EXTS = {".app", ".workflow", ".action", ".prefpane", ".saver", ".bundle", ".plugin", ".pkg", ".mpkg"}
+
+
+def _safe_to_open(path: Path) -> bool:
+    """True for ordinary folders and documents inside the home folder, which only show content."""
+    raw = str(path)
+    if raw.startswith(("\\\\", "//")):  # network share
+        return False
+    try:
+        real = path.resolve()
+        home = HOME.resolve()
+    except OSError:
+        return False
+    if real != home and home not in real.parents:
+        return False
+    if real.is_dir():
+        return real.suffix.lower() not in BUNDLE_EXTS
+    return real.suffix.lower() in SAFE_EXTS
+
+
+async def open_path(query: str, source: str = "jarvis") -> str:
+    """Open a file or folder by path, a known folder name, or a search by name.
+    Programs, scripts, shortcuts and files outside the home folder need approval first."""
     q = query.strip().strip('"')
     path = KNOWN.get(q.lower()) or Path(os.path.expanduser(q))
     if not path.exists():
@@ -153,6 +186,13 @@ async def open_path(query: str) -> str:
         path, others = hits[0], hits[1:4]
     else:
         others = []
+    if not _safe_to_open(path):
+        if not approvals.can_ask():
+            raise ValueError(f"{path} isn't an ordinary document or folder, so opening it needs approval, "
+                             "which isn't possible from here. Ask from the Mac's Jarvis instead.")
+        detail = f"{path}\n\nThis isn't an ordinary document or folder: opening it could run a program."
+        if not await approvals.ask("Open a file", detail, source):
+            return f"The user didn't approve opening {path}. Don't retry."
     await asyncio.to_thread(_launch, str(path))
     approvals.log("open_path", str(path))
     more = ("\nOther matches: " + "; ".join(str(o) for o in others)) if others else ""

@@ -22,6 +22,10 @@ log = logging.getLogger("jarvis.claude")
 
 CLAUDE_READ_TOOLS = "Read,Grep,Glob,WebSearch,WebFetch"
 CLAUDE_EDIT_TOOLS = "Edit,Write,MultiEdit"
+CLAUDE_WEB_TOOLS = "WebSearch,WebFetch"
+# Everything else Claude Code could use, denied outright for web-only jobs (research). A web page
+# can carry hidden instructions, so a job that reads the web must not also be able to read files.
+CLAUDE_NON_WEB_TOOLS = "Read,Grep,Glob,LS,Bash,Edit,Write,MultiEdit,NotebookEdit,NotebookRead,Task,Agent"
 TIMEOUT_S = 15 * 60
 
 
@@ -90,12 +94,14 @@ def safe_folder(folder: str | None) -> Path:
 async def run_claude(task: str, folder: str | None = None, allow_edits: bool = False,
                      step: Callable[[str], None] = lambda s: None, source: str = "jarvis",
                      system: str | None = None, extra_tools: str = "", resume: bool = False,
-                     trusted_folder: bool = False) -> str:
+                     trusted_folder: bool = False, web_only: bool = False) -> str:
     exe = claude_path()
     if not exe:
         raise RuntimeError("Claude Code isn't installed on this computer.")
     where = Path(folder) if trusted_folder else safe_folder(folder)
-    tools = CLAUDE_READ_TOOLS
+    tools = CLAUDE_WEB_TOOLS if web_only else CLAUDE_READ_TOOLS
+    if allow_edits and web_only:
+        raise ValueError("A web-only Claude job can't edit files.")
     if allow_edits:
         step("Waiting for your approval")
         ok = await approvals.ask("Let Claude edit files", f"Task: {task}\n\nClaude may create and change files in:\n{where}", source)
@@ -106,6 +112,8 @@ async def run_claude(task: str, folder: str | None = None, allow_edits: bool = F
     if extra_tools:
         tools = f"{tools},{extra_tools}"
     args = [exe, "-p", task, "--output-format", "json", "--allowedTools", tools]
+    if web_only:
+        args += ["--disallowedTools", CLAUDE_NON_WEB_TOOLS]
     if system:
         args += ["--append-system-prompt", system]
     if resume:

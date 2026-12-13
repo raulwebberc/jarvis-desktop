@@ -172,7 +172,7 @@ async def research(question: str) -> dict[str, Any]:
 
         async def by_claude(job: dict[str, Any]) -> str:
             return await run_claude(question, str(where), False, lambda s: _update(job, step=s), "research",
-                                    system=research_system(), trusted_folder=True)
+                                    system=research_system(), trusted_folder=True, web_only=True)
 
         return start("research", question, by_claude, {"by": "claude-code"})
     return await _research_local(question)

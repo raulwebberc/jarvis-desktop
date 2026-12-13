@@ -225,7 +225,13 @@ async def run_tool(name: str, args: dict[str, Any]) -> str:
         r = schedule.remind(a["text"], a["at"], a.get("repeat") or "none")
         return f"Reminder set for {schedule.fmt(schedule.parse(r['next']))}" + (f", repeating {r['repeat']}." if r["repeat"] != "none" else ".")
     if name == "schedule_routine":
-        r = schedule.routine(a["instruction"], a["at"], a.get("repeat") or "daily", a.get("name") or "")
+        text, rep = str(a.get("instruction", "")).strip(), a.get("repeat") or "daily"
+        when = schedule.fmt(schedule.parse(a["at"]))
+        if not await approvals.ask("Schedule a routine",
+                                   f"{text}\n\nJarvis will carry this out {when}, repeating {rep}, without asking again. "
+                                   "Change the instruction and it needs approval again."):
+            return "The user declined scheduling that routine. Don't retry."
+        r = schedule.routine(text, a["at"], rep, a.get("name") or "")
         return f"Routine '{r['name']}' scheduled, first run {schedule.fmt(schedule.parse(r['next']))}, repeats {r['repeat']}."
     if name == "schedule_claude":
         task, rep = str(a.get("task", "")).strip(), a.get("repeat") or "daily"

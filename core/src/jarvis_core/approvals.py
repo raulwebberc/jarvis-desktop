@@ -34,6 +34,11 @@ def on_request(fn: Callable[[dict[str, Any]], Awaitable[None]]) -> None:
     _listeners.append(fn)
 
 
+def can_ask() -> bool:
+    """False in a process with nowhere to show the Approve/Deny card (e.g. the jarvis-tool CLI)."""
+    return _broadcast is not None or bool(_listeners)
+
+
 def pending() -> list[dict[str, Any]]:
     return [{k: v for k, v in p.items() if k != "future"} for p in _pending.values()]
 

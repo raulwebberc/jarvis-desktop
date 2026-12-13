@@ -340,8 +340,11 @@ async def scheduler_loop() -> None:
                     await notify("Reminder", item["text"])
                 elif item["kind"] == "claude":
                     await run_claude_routine(item)
-                else:
+                elif item.get("approved") == schedule.task_hash(item["text"]):
                     waiting.append(item)
+                else:
+                    name = item.get("name") or item["text"][:40]
+                    await notify("Routine skipped", f"“{name}” isn't approved (or changed since). Schedule it again.")
             if waiting and not conversation.busy:
                 item = waiting.pop(0)
                 await conversation.start(item["text"], speak=True, source=f"routine: {item.get('name') or 'scheduled'}")

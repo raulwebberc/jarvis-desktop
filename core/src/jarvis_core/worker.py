@@ -65,7 +65,7 @@ class Worker:
         if kind == "open_app":
             return await actions.open_app(target)
         if kind == "open_file":
-            return await actions.open_path(target)
+            return await actions.open_path(target, source="pc")
         if kind == "open_website":
             return await actions.open_url(target)
         if kind == "run_command":

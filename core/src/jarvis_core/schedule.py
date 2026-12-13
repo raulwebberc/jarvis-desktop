@@ -144,7 +144,9 @@ def remind(text: str, at: str, repeat: str = "none") -> dict:
 
 
 def routine(prompt: str, at: str, repeat: str = "daily", name: str = "") -> dict:
-    return _add_schedule("routine", prompt, parse(at), repeat or "daily", name=name.strip() or prompt[:40])
+    """An instruction Jarvis carries out on a schedule. You approve its exact text once, when it's created."""
+    return _add_schedule("routine", prompt, parse(at), repeat or "daily", name=name.strip() or prompt[:40],
+                         approved=task_hash(prompt))
 
 
 def task_hash(task: str) -> str:
