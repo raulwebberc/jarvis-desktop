@@ -112,7 +112,7 @@ so you can message Jarvis from your phone. See **[SETUP-PC.md](SETUP-PC.md)**.
 
 | Folder | What's in it |
 |---|---|
-| `app/` | Desktop app: React UI (`src/`), Tauri shell (`src-tauri/`), sound effects (`public/sfx/`) |
+| `app/` | Desktop app: React UI (`src/`), Tauri shell (`src-tauri/`), sound effects folder (`public/sfx/`, sounds not included, see its README) |
 | `core/` | Jarvis Core: AI brain, tools, voice, scheduler, PC worker (`src/jarvis_core/`) |
 | `scripts/` | Windows PC setup and worker launcher |
 | `mockup/` | The original static HTML mockup of the UI |

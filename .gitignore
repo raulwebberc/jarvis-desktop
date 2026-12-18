@@ -22,3 +22,6 @@ PREFERENCES.md
 
 # Reports from Claude tasks and routines (personal)
 documents/
+
+# Sound effects come from a licensed library: add your own locally, never commit them
+app/public/sfx/*.m4a
