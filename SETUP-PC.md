@@ -51,11 +51,11 @@ In a normal PowerShell:
 
 ```powershell
 cd $HOME
-git clone https://github.com/raulwebberc/jarvis-assistant.git JARVIS
+git clone https://github.com/raulwebberc/jarvis-desktop.git JARVIS
 cd JARVIS
 ```
 
-(If the repository is private, Git will ask you to sign in to GitHub in the browser the first time.)
+(The repository is public, so no sign-in is needed.)
 
 ## 4. Run the setup script (5 min)
 

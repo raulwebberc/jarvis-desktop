@@ -36,7 +36,7 @@ Clone it into your home folder as `JARVIS` (the guides assume `~/JARVIS`):
 
 ```bash
 cd ~
-git clone https://github.com/raulwebberc/jarvis-assistant.git JARVIS
+git clone https://github.com/raulwebberc/jarvis-desktop.git JARVIS
 cd JARVIS
 ```
 
